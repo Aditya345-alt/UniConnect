@@ -1,0 +1,23 @@
+{
+  "name": "UniConnect — Campus Communication Platform",
+  "short_name": "UniConnect",
+  "description": "Real-time campus communication platform for courses, verified notices, study lounges, and WebRTC calls.",
+  "start_url": "/channels",
+  "display": "standalone",
+  "background_color": "#090b1a",
+  "theme_color": "#5865f2",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
