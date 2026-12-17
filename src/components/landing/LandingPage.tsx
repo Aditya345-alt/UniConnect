@@ -50,6 +50,10 @@ export function LandingPage() {
     if (window.matchMedia("(display-mode: standalone)").matches) {
       setIsInstalled(true);
     }
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get("download") === "1") {
+      setDownloadModalOpen(true);
+    }
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
