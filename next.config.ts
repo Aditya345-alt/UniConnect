@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 import path from "path";
 
-const BACKEND_URL = process.env.BACKEND_INTERNAL_URL || "http://localhost:4005";
+const BACKEND_URL = (
+  process.env.BACKEND_INTERNAL_URL ||
+  process.env.NEXT_PUBLIC_SOCKET_URL ||
+  "http://localhost:4005"
+).replace(/\/+$/, "");
+
 const isProd = process.env.NODE_ENV === "production";
 
 const securityHeaders = [
@@ -27,8 +32,20 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(__dirname),
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "**" },
-      { protocol: "http", hostname: "**" },
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      { protocol: "https", hostname: "*.googleusercontent.com" },
+      { protocol: "https", hostname: "res.cloudinary.com" },
+      { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
+      { protocol: "https", hostname: "*.blob.vercel-storage.com" },
+      { protocol: "https", hostname: "*.s3.amazonaws.com" },
+      { protocol: "https", hostname: "*.onrender.com" },
+      { protocol: "https", hostname: "*.up.railway.app" },
+      ...(!isProd
+        ? [
+            { protocol: "http" as const, hostname: "localhost" },
+            { protocol: "http" as const, hostname: "127.0.0.1" },
+          ]
+        : []),
     ],
   },
   async headers() {
@@ -51,8 +68,6 @@ const nextConfig: NextConfig = {
       { source: "/api/messages/:path*", destination: `${BACKEND_URL}/api/messages/:path*` },
       { source: "/api/polls/:path*", destination: `${BACKEND_URL}/api/polls/:path*` },
       { source: "/api/dms/:path*", destination: `${BACKEND_URL}/api/dms/:path*` },
-      { source: "/api/uploads/:path*", destination: `${BACKEND_URL}/api/uploads/:path*` },
-      { source: "/api/uploads", destination: `${BACKEND_URL}/api/uploads` },
       { source: "/api/admin/:path*", destination: `${BACKEND_URL}/api/admin/:path*` },
       { source: "/api/search", destination: `${BACKEND_URL}/api/search` },
       { source: "/uploads/:path*", destination: `${BACKEND_URL}/uploads/:path*` },

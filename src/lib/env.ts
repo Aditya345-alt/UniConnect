@@ -6,6 +6,20 @@ if (typeof window !== "undefined") {
 
 const isProd = process.env.NODE_ENV === "production";
 
+function resolveEffectiveNextAuthUrl(): string {
+  const explicit = process.env.NEXTAUTH_URL?.trim();
+  if (explicit) return explicit;
+  const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProd) {
+    return vercelProd.startsWith("http") ? vercelProd : `https://${vercelProd}`;
+  }
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    return vercelUrl.startsWith("http") ? vercelUrl : `https://${vercelUrl}`;
+  }
+  return "";
+}
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -17,6 +31,7 @@ const envSchema = z
         "DATABASE_URL must be a PostgreSQL connection string"
       ),
     NEXTAUTH_URL: z.string().url("NEXTAUTH_URL must be a valid URL"),
+    AUTH_TRUST_HOST: z.string().optional().default("true"),
     NEXTAUTH_SECRET: z
       .string()
       .min(
@@ -30,8 +45,20 @@ const envSchema = z
     GOOGLE_CLIENT_ID: z.string().optional().default(""),
     GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
     ADMIN_EMAILS: z.string().optional().default(""),
-    STORAGE_PROVIDER: z.enum(["local", "cloudinary", "s3"]).default("local"),
+    BACKEND_INTERNAL_URL: z.string().optional().default(""),
+    STORAGE_PROVIDER: z
+      .enum(["local", "vercel-blob", "cloudinary", "s3"])
+      .default("local"),
     MAX_UPLOAD_SIZE_MB: z.coerce.number().int().min(1).max(25).default(10),
+    BLOB_READ_WRITE_TOKEN: z.string().optional().default(""),
+    CLOUDINARY_CLOUD_NAME: z.string().optional().default(""),
+    CLOUDINARY_API_KEY: z.string().optional().default(""),
+    CLOUDINARY_API_SECRET: z.string().optional().default(""),
+    AWS_REGION: z.string().optional().default("us-east-1"),
+    AWS_ACCESS_KEY_ID: z.string().optional().default(""),
+    AWS_SECRET_ACCESS_KEY: z.string().optional().default(""),
+    AWS_S3_BUCKET: z.string().optional().default(""),
+    AWS_S3_ENDPOINT: z.string().optional().default(""),
     TURN_SERVERS_JSON: z.string().optional().default(""),
   })
   .superRefine((val, ctx) => {
@@ -58,7 +85,11 @@ let cachedEnv: z.infer<typeof envSchema> | null = null;
 
 export function getServerEnv() {
   if (cachedEnv) return cachedEnv;
-  const parsed = envSchema.safeParse(process.env);
+  const candidate = {
+    ...process.env,
+    NEXTAUTH_URL: resolveEffectiveNextAuthUrl(),
+  };
+  const parsed = envSchema.safeParse(candidate);
   if (!parsed.success) {
     const formatted = parsed.error.issues
       .map((i) => `  - ${i.path.join(".") || "env"}: ${i.message}`)

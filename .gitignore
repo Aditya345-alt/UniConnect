@@ -1,8 +1,8 @@
 node_modules
 .next
 dist
-uploads
-uploads/
+/uploads/
+/socket-server/uploads/
 .pgdata
 .pgdata/
 .env

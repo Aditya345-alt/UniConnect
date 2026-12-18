@@ -23,6 +23,6 @@
     }
   },
   "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "server", "dist"]
+  "exclude": ["node_modules", "server", "socket-server", "dist"]
 }
 

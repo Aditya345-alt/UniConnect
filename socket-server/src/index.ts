@@ -52,17 +52,19 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 app.use("/api", apiBaselineLimiter);
 
-// Secure static upload serving (prevents MIME sniffing & inline script execution)
-app.use(
-  "/uploads",
-  express.static(config.uploadDir, {
-    setHeaders: (res) => {
-      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-      res.setHeader("X-Content-Type-Options", "nosniff");
-      res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
-    },
-  })
-);
+if (config.nodeEnv !== "production" && !process.env.VERCEL) {
+  // Local-dev-only static serving when cloud storage keys aren't configured
+  app.use(
+    "/uploads",
+    express.static(config.uploadDir, {
+      setHeaders: (res) => {
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+      },
+    })
+  );
+}
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", service: "uniconnect-api", timestamp: new Date().toISOString() });

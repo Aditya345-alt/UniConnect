@@ -56,9 +56,15 @@ export async function uploadFile(file: File): Promise<{
 }> {
   const formData = new FormData();
   formData.append("file", file);
+
+  const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL?.trim().replace(/\/+$/, "");
+  const vercelSafeLimit = 4 * 1024 * 1024;
+  const endpoint =
+    file.size > vercelSafeLimit && socketUrl ? `${socketUrl}/api/uploads` : "/api/uploads";
+
   const res = await apiFetch<{
     file: { url: string; name: string; type: string; size: number };
-  }>("/api/uploads", {
+  }>(endpoint, {
     method: "POST",
     body: formData,
   });

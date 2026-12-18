@@ -25,8 +25,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     Record<string, Record<string, VoiceParticipant[]>>
   >({});
 
+  const userId = user?.id;
+
   useEffect(() => {
-    if (!token || !user) {
+    if (!token || !userId) {
       setSocket((prev) => {
         prev?.disconnect();
         return null;
@@ -35,11 +37,19 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    const envSocketUrl = process.env.NEXT_PUBLIC_SOCKET_URL?.trim() || "";
     const socketUrl =
-      process.env.NEXT_PUBLIC_SOCKET_URL ||
-      (typeof window !== "undefined"
-        ? `${window.location.protocol}//${window.location.hostname}:4000`
-        : "http://localhost:4000");
+      envSocketUrl ||
+      (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "");
+
+    if (!socketUrl) {
+      console.error(
+        "[UniConnect] NEXT_PUBLIC_SOCKET_URL is not configured for real-time connections."
+      );
+      setSocket(null);
+      setIsConnected(false);
+      return;
+    }
 
     const s = io(socketUrl, {
       auth: { token },
@@ -65,7 +75,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     return () => {
       s.disconnect();
     };
-  }, [token, user?.id]);
+  }, [token, userId]);
 
   return (
     <SocketContext.Provider value={{ socket, isConnected, voiceStateBySpace }}>

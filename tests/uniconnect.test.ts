@@ -5,20 +5,22 @@ import { UserRole } from "@prisma/client";
 
 // Ensure test env satisfies config schema even without external .env
 process.env.DATABASE_URL ||= "postgresql://postgres:postgres@127.0.0.1:5432/postgres";
+process.env.FRONTEND_URL ||= "http://localhost:3005";
 process.env.NEXTAUTH_URL ||= "http://localhost:3005";
 process.env.NEXTAUTH_SECRET ||= "test-secret-key-minimum-32-characters-long";
 
-import { resolveInitialRole, isAdminBootstrapEmail } from "../server/lib/admin";
-import { signToken, verifyToken } from "../server/lib/jwt";
-import { groupReactions, formatPoll } from "../server/lib/serializers";
-import { requireRole, AuthRequest } from "../server/middleware/auth";
+import { resolveInitialRole, isAdminBootstrapEmail } from "../socket-server/src/lib/admin";
+import { signToken, verifyToken } from "../socket-server/src/lib/jwt";
+import { groupReactions, formatPoll } from "../socket-server/src/lib/serializers";
+import { requireRole, AuthRequest } from "../socket-server/src/middleware/auth";
 import {
   buildSafeObjectKey,
   signS3PutHeaders,
   ALLOWED_MIME_TYPES,
   verifyMagicBytes,
-} from "../server/lib/storage";
-import { isSafeMediaUrl } from "../server/lib/urlSafety";
+} from "../socket-server/src/lib/storage";
+import { isSafeMediaUrl } from "../socket-server/src/lib/urlSafety";
+import { getAllowedOrigins } from "../socket-server/src/socket";
 import { checkMemoryRateLimit } from "../src/lib/rate-limit";
 
 test("Admin Bootstrap assigns ADMIN role when email matches ADMIN_EMAILS", () => {
@@ -169,4 +171,9 @@ test("checkMemoryRateLimit enforces threshold and returns retryAfterSeconds", ()
   const blocked = checkMemoryRateLimit(key, 2, 10000);
   assert.equal(blocked.allowed, false);
   assert.ok(blocked.retryAfterSeconds >= 1);
+});
+
+test("getAllowedOrigins includes configured FRONTEND_URL for socket CORS", () => {
+  const origins = getAllowedOrigins();
+  assert.ok(origins.includes("http://localhost:3005"));
 });

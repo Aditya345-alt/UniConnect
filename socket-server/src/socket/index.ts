@@ -126,11 +126,11 @@ export function getIO(): SocketIOServer {
 
 export function getAllowedOrigins(): string[] {
   if (config.nodeEnv === "production") {
-    return [config.appUrl];
+    return config.frontendUrls;
   }
   return Array.from(
     new Set([
-      config.appUrl,
+      ...config.frontendUrls,
       "http://localhost:3000",
       "http://localhost:3005",
       "http://127.0.0.1:3000",

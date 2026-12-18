@@ -2,11 +2,8 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import multer from "multer";
+import { put } from "@vercel/blob";
 import { config } from "../config";
-
-if (!fs.existsSync(config.uploadDir)) {
-  fs.mkdirSync(config.uploadDir, { recursive: true });
-}
 
 // Strict safe allowlist (blocks HTML, SVG, JS, executables to prevent Stored XSS)
 export const ALLOWED_MIME_TO_EXT: Record<string, string[]> = {
@@ -83,6 +80,29 @@ export interface UploadedFileResult {
   size: number;
 }
 
+function hasCloudinaryConfig(): boolean {
+  return Boolean(
+    config.cloudinary.cloudName &&
+      config.cloudinary.apiKey &&
+      config.cloudinary.apiSecret
+  );
+}
+
+function hasS3Config(): boolean {
+  return Boolean(
+    config.s3.bucket && config.s3.accessKeyId && config.s3.secretAccessKey
+  );
+}
+
+function isEphemeralHostOrProd(): boolean {
+  return Boolean(
+    config.nodeEnv === "production" ||
+      process.env.VERCEL ||
+      process.env.RENDER ||
+      process.env.RAILWAY_ENVIRONMENT
+  );
+}
+
 export async function saveUploadedFile(file: Express.Multer.File): Promise<UploadedFileResult> {
   if (!ALLOWED_MIME_TYPES.has(file.mimetype) || !verifyMagicBytes(file.buffer, file.mimetype)) {
     throw new Error("File signature does not match an allowed PDF or image format.");
@@ -93,23 +113,34 @@ export async function saveUploadedFile(file: Express.Multer.File): Promise<Uploa
     "attachment";
 
   if (
-    config.storageProvider === "cloudinary" &&
-    config.cloudinary.cloudName &&
-    config.cloudinary.apiKey &&
-    config.cloudinary.apiSecret
+    (config.storageProvider === "vercel-blob" ||
+      (config.storageProvider === "local" && Boolean(config.blobToken))) &&
+    config.blobToken
+  ) {
+    return uploadToVercelBlob(file, sanitizedDisplayName);
+  }
+
+  if (
+    (config.storageProvider === "cloudinary" || config.storageProvider === "local") &&
+    hasCloudinaryConfig()
   ) {
     return uploadToCloudinary(file, sanitizedDisplayName);
   }
 
   if (
-    config.storageProvider === "s3" &&
-    config.s3.bucket &&
-    config.s3.accessKeyId &&
-    config.s3.secretAccessKey
+    (config.storageProvider === "s3" || config.storageProvider === "local") &&
+    hasS3Config()
   ) {
     return uploadToS3(file, sanitizedDisplayName);
   }
 
+  if (isEphemeralHostOrProd()) {
+    throw new Error(
+      "Cloud storage is required in production. Configure BLOB_READ_WRITE_TOKEN (Vercel Blob), Cloudinary, or AWS S3 keys."
+    );
+  }
+
+  await fs.promises.mkdir(config.uploadDir, { recursive: true });
   const uniqueName = buildSafeObjectKey(file.originalname, file.mimetype);
   const destPath = path.join(config.uploadDir, uniqueName);
   await fs.promises.writeFile(destPath, file.buffer);
@@ -117,6 +148,25 @@ export async function saveUploadedFile(file: Express.Multer.File): Promise<Uploa
   return {
     url: `/uploads/${uniqueName}`,
     name: sanitizedDisplayName,
+    type: file.mimetype,
+    size: file.size,
+  };
+}
+
+async function uploadToVercelBlob(
+  file: Express.Multer.File,
+  displayName: string
+): Promise<UploadedFileResult> {
+  const objectKey = `uniconnect/${buildSafeObjectKey(file.originalname, file.mimetype)}`;
+  const blob = await put(objectKey, file.buffer, {
+    access: "public",
+    contentType: file.mimetype,
+    token: config.blobToken,
+    addRandomSuffix: false,
+  });
+  return {
+    url: blob.url,
+    name: displayName,
     type: file.mimetype,
     size: file.size,
   };

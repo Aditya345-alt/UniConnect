@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { FileText, Pin, X, Eye, Download } from "lucide-react";
+import { FileText, Pin, Eye, Download } from "lucide-react";
 import { Message } from "@/types";
 import { ResponsiveModal } from "@/components/modals/ResponsiveModal";
 import { formatBytes, formatTime, cn } from "@/lib/utils";

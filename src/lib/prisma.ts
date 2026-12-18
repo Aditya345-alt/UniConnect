@@ -10,6 +10,4 @@ export const prisma =
     log: process.env.NODE_ENV === "development" ? ["error"] : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prismaWeb = prisma;
-}
+globalForPrisma.prismaWeb = prisma;
