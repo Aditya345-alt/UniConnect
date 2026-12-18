@@ -32,7 +32,11 @@ const STARS = [
   { top: "36%", left: "53%", size: 8, delay: 1.7 },
 ];
 
-export function LandingPage() {
+interface LandingPageProps {
+  isGoogleAuthEnabled?: boolean;
+}
+
+export function LandingPage({ isGoogleAuthEnabled = false }: LandingPageProps) {
   const router = useRouter();
   const { user, loading } = useAuth();
 
@@ -364,6 +368,7 @@ export function LandingPage() {
       <LandingAuthModal
         open={authModalOpen}
         initialTab={authModalTab}
+        isGoogleAuthEnabled={isGoogleAuthEnabled}
         onClose={() => setAuthModalOpen(false)}
       />
 

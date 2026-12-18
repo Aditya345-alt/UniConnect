@@ -6,7 +6,7 @@ if (typeof window !== "undefined") {
 
 const isProd = process.env.NODE_ENV === "production";
 
-function resolveEffectiveNextAuthUrl(): string {
+export function resolveEffectiveNextAuthUrl(): string {
   const explicit = process.env.NEXTAUTH_URL?.trim();
   if (explicit) return explicit;
   const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
@@ -42,23 +42,23 @@ const envSchema = z
       ),
     JWT_SECRET: z.string().optional(),
     JWT_EXPIRES_IN: z.string().default("7d"),
-    GOOGLE_CLIENT_ID: z.string().optional().default(""),
-    GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
+    GOOGLE_CLIENT_ID: z.string().trim().optional().default(""),
+    GOOGLE_CLIENT_SECRET: z.string().trim().optional().default(""),
     ADMIN_EMAILS: z.string().optional().default(""),
     BACKEND_INTERNAL_URL: z.string().optional().default(""),
     STORAGE_PROVIDER: z
       .enum(["local", "vercel-blob", "cloudinary", "s3"])
       .default("local"),
     MAX_UPLOAD_SIZE_MB: z.coerce.number().int().min(1).max(25).default(10),
-    BLOB_READ_WRITE_TOKEN: z.string().optional().default(""),
-    CLOUDINARY_CLOUD_NAME: z.string().optional().default(""),
-    CLOUDINARY_API_KEY: z.string().optional().default(""),
-    CLOUDINARY_API_SECRET: z.string().optional().default(""),
-    AWS_REGION: z.string().optional().default("us-east-1"),
-    AWS_ACCESS_KEY_ID: z.string().optional().default(""),
-    AWS_SECRET_ACCESS_KEY: z.string().optional().default(""),
-    AWS_S3_BUCKET: z.string().optional().default(""),
-    AWS_S3_ENDPOINT: z.string().optional().default(""),
+    BLOB_READ_WRITE_TOKEN: z.string().trim().optional().default(""),
+    CLOUDINARY_CLOUD_NAME: z.string().trim().optional().default(""),
+    CLOUDINARY_API_KEY: z.string().trim().optional().default(""),
+    CLOUDINARY_API_SECRET: z.string().trim().optional().default(""),
+    AWS_REGION: z.string().trim().optional().default("us-east-1"),
+    AWS_ACCESS_KEY_ID: z.string().trim().optional().default(""),
+    AWS_SECRET_ACCESS_KEY: z.string().trim().optional().default(""),
+    AWS_S3_BUCKET: z.string().trim().optional().default(""),
+    AWS_S3_ENDPOINT: z.string().trim().optional().default(""),
     TURN_SERVERS_JSON: z.string().optional().default(""),
   })
   .superRefine((val, ctx) => {
@@ -98,6 +98,18 @@ export function getServerEnv() {
   }
   cachedEnv = parsed.data;
   return cachedEnv;
+}
+
+export function isGoogleAuthConfigured(): boolean {
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() &&
+      process.env.GOOGLE_CLIENT_SECRET?.trim()
+  );
+}
+
+export function getGoogleCallbackUrl(): string {
+  const base = resolveEffectiveNextAuthUrl() || "http://localhost:3005";
+  return `${base.replace(/\/+$/, "")}/api/auth/callback/google`;
 }
 
 export function getAdminEmailSet(): Set<string> {

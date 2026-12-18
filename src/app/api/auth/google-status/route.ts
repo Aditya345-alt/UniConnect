@@ -1,8 +1,19 @@
 import { NextResponse } from "next/server";
+import { getGoogleCallbackUrl, isGoogleAuthConfigured } from "@/lib/env";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const googleEnabled = Boolean(
-    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+  return NextResponse.json(
+    {
+      googleEnabled: isGoogleAuthConfigured(),
+      callbackPath: "/api/auth/callback/google",
+      callbackUrl: getGoogleCallbackUrl(),
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store, max-age=0",
+      },
+    }
   );
-  return NextResponse.json({ googleEnabled });
 }

@@ -22,6 +22,7 @@ import {
 import { isSafeMediaUrl } from "../socket-server/src/lib/urlSafety";
 import { getAllowedOrigins } from "../socket-server/src/socket";
 import { checkMemoryRateLimit } from "../src/lib/rate-limit";
+import { getGoogleCallbackUrl, isGoogleAuthConfigured } from "../src/lib/env";
 
 test("Admin Bootstrap assigns ADMIN role when email matches ADMIN_EMAILS", () => {
   const admins = ["dean@campus.edu", "admin@university.ac.in"];
@@ -176,4 +177,29 @@ test("checkMemoryRateLimit enforces threshold and returns retryAfterSeconds", ()
 test("getAllowedOrigins includes configured FRONTEND_URL for socket CORS", () => {
   const origins = getAllowedOrigins();
   assert.ok(origins.includes("http://localhost:3005"));
+});
+
+test("isGoogleAuthConfigured requires both trimmed Google OAuth keys and resolves callback URL", () => {
+  const prevId = process.env.GOOGLE_CLIENT_ID;
+  const prevSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const prevUrl = process.env.NEXTAUTH_URL;
+  try {
+    process.env.GOOGLE_CLIENT_ID = "   ";
+    process.env.GOOGLE_CLIENT_SECRET = "secret";
+    assert.equal(isGoogleAuthConfigured(), false);
+
+    process.env.GOOGLE_CLIENT_ID = " id.apps.googleusercontent.com ";
+    process.env.GOOGLE_CLIENT_SECRET = " GOCSPX-secret ";
+    assert.equal(isGoogleAuthConfigured(), true);
+
+    process.env.NEXTAUTH_URL = "https://uniconnect-cyan-omega.vercel.app/";
+    assert.equal(
+      getGoogleCallbackUrl(),
+      "https://uniconnect-cyan-omega.vercel.app/api/auth/callback/google"
+    );
+  } finally {
+    process.env.GOOGLE_CLIENT_ID = prevId;
+    process.env.GOOGLE_CLIENT_SECRET = prevSecret;
+    process.env.NEXTAUTH_URL = prevUrl;
+  }
 });

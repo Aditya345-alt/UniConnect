@@ -5,7 +5,11 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { UserRole } from "@prisma/client";
 import { prisma } from "./prisma";
-import { getAdminEmailSet, getServerEnv } from "./env";
+import {
+  getAdminEmailSet,
+  getGoogleCallbackUrl,
+  getServerEnv,
+} from "./env";
 import { checkMemoryRateLimit } from "./rate-limit";
 
 export function isAdminEmail(email: string): boolean {
@@ -53,12 +57,22 @@ const providers: NextAuthOptions["providers"] = [
   }),
 ];
 
-if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
+const googleClientId = env.GOOGLE_CLIENT_ID?.trim();
+const googleClientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
+
+if (googleClientId && googleClientSecret) {
   providers.push(
     GoogleProvider({
-      clientId: env.GOOGLE_CLIENT_ID,
-      clientSecret: env.GOOGLE_CLIENT_SECRET,
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
     })
+  );
+  console.info(
+    `[UniConnect Auth] Google OAuth active (callback URL: ${getGoogleCallbackUrl()})`
+  );
+} else {
+  console.info(
+    `[UniConnect Auth] Google OAuth disabled (missing GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET; callback URL will be ${getGoogleCallbackUrl()})`
   );
 }
 
